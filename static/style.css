@@ -102,3 +102,41 @@ input { display:block; width:100%; font:inherit; padding:12px; margin-top:4px; b
 .pad .actions button { min-height:50px; font-size:.85em; white-space:nowrap; padding:4px; }
 .pad .display { font-size:2.2em; }
 .pad .who strong { font-size:2.5em; line-height:1.1; }
+
+/* ---------- Party-Modi: Anzeige ---------- */
+.party { height:100vh; padding:2vh 2vw; display:flex; flex-direction:column; gap:2vh; }
+.party header { font-size:5vh; font-weight:800; text-transform:uppercase; color:var(--accent); display:flex; justify-content:space-between; align-items:center; }
+.party header small { font-size:.55em; }
+.pname { font-size:4vh; }
+.cricket { flex:1; width:100%; border-collapse:collapse; table-layout:fixed; text-align:center; }
+.cricket th, .cricket td { border:2px solid var(--line); }
+.cricket th.on { background:var(--accent); color:#07111f; }
+.cricket td.on { background:var(--panel); }
+.cricket .score { font-size:7vh; font-weight:800; }
+.cricket .field { font-size:5vh; font-weight:800; }
+.cricket .mark { font-size:4.4vh; line-height:1; color:var(--accent); height:7.4vh; }
+.cricket .label, .cricket .small { font-size:2.2vh; color:var(--muted); }
+.cricket tr.closed { opacity:.3; }
+.cards { flex:1; display:grid; grid-template-columns:repeat(auto-fit,minmax(21vw,1fr)); gap:1vw; min-height:0; }
+.card { background:var(--panel); border-top:.6vh solid var(--line); text-align:center; display:flex; flex-direction:column; justify-content:center; font-size:2.4vh; overflow:hidden; }
+.card.on { border-color:var(--accent); }
+.card .big { font-size:min(15vh,9vw); font-weight:800; line-height:1.1; }
+.card.on .big { color:var(--accent); }
+.card .way { font-size:4vh; font-weight:700; }
+.board .card .typing { padding:0; min-height:1.3em; }
+.lanes { flex:1; display:flex; flex-direction:column; justify-content:center; gap:1.2vh; min-height:0; }
+.lane { display:grid; grid-template-columns:20vw 1fr 10vw; align-items:center; gap:1vw; background:var(--panel); padding:0 1vw; flex:1; max-height:16vh; border-left:.5vw solid transparent; }
+.lane.on { border-color:var(--accent); }
+.lane .info { display:flex; flex-direction:column; overflow:hidden; white-space:nowrap; font-size:2vh; color:var(--muted); }
+.lane .pname { font-size:3.5vh; color:var(--text); }
+.track { display:grid; grid-template-columns:repeat(22,1fr); gap:2px; }
+.track i { font-style:normal; font-size:1.8vh; text-align:center; padding:1vh 0; background:var(--line); border-radius:3px; }
+.track i.done { background:var(--green); }
+.track i.now { background:var(--accent); color:#07111f; font-weight:800; }
+.goal { font-size:7vh; font-weight:800; text-align:center; }
+
+/* ---------- Party-Modi: Handy ---------- */
+.thrown { display:flex; gap:6px; } .thrown span { flex:1; text-align:center; border:1px dashed var(--line); border-radius:8px; padding:4px; }
+.cpad { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.cpad button { min-height:clamp(42px,6.4dvh,60px); font-size:1.15em; }
+.pad button.huge { min-height:22dvh; font-size:2em; }

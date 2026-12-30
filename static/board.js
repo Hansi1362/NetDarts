@@ -13,7 +13,7 @@ function waiting(s) {
   const f = s.format;
   const teams = s.phase === "players" ? "" :
     `<div class="versus">${s.teams.map(t => `<b>${esc(t.players.join(" / "))}</b>`).join("<i>vs</i>")}</div>`;
-  const info = s.phase === "starter" ?
+  const info = s.phase === "starter" && s.partyGame ? `<p>${PARTY[s.partyGame]}</p>` : s.phase === "starter" ?
     `<p>${f.start} · ${f.doubleOut ? "Double Out" : "Straight Out"} · First to ${f.sets} ${f.sets === 1 ? "Set" : "Sets"} · ${f.legs} ${f.legs === 1 ? "Leg" : "Legs"} pro Set</p>` : "";
   return `<section class="lobby"><h1>${titles[s.phase]}</h1>${teams}${info}<p><small>Eingabe am Handy</small></p></section>`;
 }
@@ -70,7 +70,7 @@ function stats(s) {
 }
 
 function flash(event) {
-  const text = event.type === "bust" ? "NO SCORE"
+  const text = event.text ? esc(event.text) : event.type === "bust" ? "NO SCORE"
     : ["leg", "set", "match"].includes(event.type) ? "Game shot!"
     : event.points === 180 ? "180!" : null;
   if (!text) return;
@@ -101,8 +101,9 @@ events.onerror = () => document.body.classList.add("lost");
 events.onmessage = e => {
   const s = JSON.parse(e.data);
   if (s.phase === "ended") return ended();
-  root.innerHTML = s.phase === "lobby" ? lobby(s) : s.phase === "game" ? game(s)
+  root.innerHTML = s.party && s.phase === "game" ? partyGame(s) : s.party && s.phase === "stats" ? partyStats(s)
+    : s.phase === "lobby" ? lobby(s) : s.phase === "game" ? game(s)
     : s.phase === "stats" ? stats(s) : waiting(s);
-  const ev = s.match && s.match.event;
+  const ev = (s.match || s.party || {}).event;
   if (ev && ev.id !== seenEvent) { seenEvent = ev.id; flash(ev); }
 };

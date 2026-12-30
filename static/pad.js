@@ -9,7 +9,7 @@ const token = store.get("dartToken") || Math.random().toString(36).slice(2) + Da
 store.set("dartToken", token);
 
 let state = null, input = "", busy = false, needDarts = null, lastKey = "", formSeen = false;
-let players = { mode: "duel", names: ["", "", "", ""], level: 45 };
+let players = { kind: "x01", mode: "duel", names: ["", "", "", ""], level: 45 };
 let format = { start: 501, sets: 1, legs: 3, doubleOut: true };
 
 function toast(text) {
@@ -39,7 +39,9 @@ const stepper = (key, label) => `<div class="stepper"><span>${label}</span>
 function playersView() {
   const labels = { solo: ["Name"], duel: ["Spieler 1", "Spieler 2"], bot: ["Dein Name"],
     doubles: ["Team A – Spieler 1", "Team A – Spieler 2", "Team B – Spieler 1", "Team B – Spieler 2"] }[players.mode];
-  return `<h1>Spieler</h1>
+  const kind = choice("kind", [["x01", "X01"], ["party", "Party"]], players.kind);
+  if (players.kind === "party") return `<h1>Party</h1>${kind}${partySetup()}`;
+  return `<h1>Spieler</h1>${kind}
     ${choice("mode", [["solo", "Alleine"], ["duel", "Zu zweit"], ["doubles", "Doppel"], ["bot", "Gegen Bot"]], players.mode)}
     ${labels.map((l, i) => `<label>${l}<input data-name="${i}" maxlength="16" autocomplete="off" value="${esc(players.names[i])}"></label>`).join("")}
     ${players.mode === "bot" ? `<label>Bot-Stärke (ca. Average)</label>` +
@@ -90,9 +92,9 @@ function render() {
     return;
   }
   const views = {
-    players: playersView, format: formatView, game: gameView,
+    players: playersView, format: formatView, game: () => state.party ? partyView() : gameView(),
     starter: () => `<h1>Wer beginnt?</h1>${state.teams.map((t, i) => button("starter", esc(t.players.join(" / ")), "big", i)).join("")}${button("back", "Zurück")}`,
-    stats: () => `<h1>🏆 ${esc(state.match.teams[state.match.winner].name)}</h1><p>Statistik läuft auf dem großen Bildschirm.</p>
+    stats: () => state.party ? partyOver() : `<h1>🏆 ${esc(state.match.teams[state.match.winner].name)}</h1><p>Statistik läuft auf dem großen Bildschirm.</p>
       ${button("next", "Weiter", "primary")}${button("newPlayers", "Andere Spieler")}${button("undo", "↶ Letzte Aufnahme zurück")}`,
   };
   root.innerHTML = (views[state.phase] || (() => ""))() + `<div class="footer">
@@ -110,11 +112,12 @@ async function submit(data) {
 }
 
 // Anzahl der bisherigen Aufnahmen, damit ein Doppeltipp nicht zweimal zaehlt
-const turn = () => state.match.turn;
+const turn = () => (state.match || state.party).turn;
 
 function typing() { send("typing", { value: input }); render(); }
 
 root.addEventListener("input", e => {
+  if (e.target.dataset.party !== undefined) party.names[e.target.dataset.party] = e.target.value;
   if (e.target.dataset.name !== undefined) players.names[e.target.dataset.name] = e.target.value;
 });
 
@@ -123,6 +126,7 @@ root.addEventListener("click", async e => {
   if (!b) return;
   const act = b.dataset.act, v = b.dataset.val;
   if (navigator.vibrate) navigator.vibrate(15);
+  if (partyClick(act, v)) return;
   if (act === "claim") { if (await send("claim")) { store.set("dartActive", "1"); render(); } }
   else if (act === "mode") { players.mode = v; render(); }
   else if (act === "level") { players.level = +v; render(); }
@@ -160,7 +164,7 @@ events.onerror = () => document.body.classList.add("lost");
 events.onmessage = e => {
   state = JSON.parse(e.data);
   if (state.phase === "ended") { events.close(); render(); window.close(); return; }
-  const key = state.phase + (state.match ? turn() : "");
+  const key = state.phase + (state.match || state.party ? turn() : "");
   if (key !== lastKey) { lastKey = key; input = ""; needDarts = null; }
   if (state.phase === "format" && !formSeen) { format = { ...state.format }; formSeen = true; }
   // Eingabefelder nicht neu aufbauen, waehrend getippt wird

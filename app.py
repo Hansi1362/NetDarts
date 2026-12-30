@@ -12,12 +12,14 @@ from pathlib import Path
 import bot
 import qr
 from game import Match, route
+from party import GAMES
 
 STATIC = Path(__file__).parent / "static"
 FILES = {
     "/": ("board.html", "text/html"), "/pad": ("pad.html", "text/html"),
     "/board.js": ("board.js", "text/javascript"), "/pad.js": ("pad.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
+    "/party-board.js": ("party-board.js", "text/javascript"), "/party-pad.js": ("party-pad.js", "text/javascript"),
 }
 BOT_DELAY = 2.0
 
@@ -33,6 +35,8 @@ class App:
         self.mode = None
         self.format = {"start": 501, "sets": 1, "legs": 3, "doubleOut": True}
         self.match = None
+        self.party = None        # laufender Party-Modus
+        self.party_setup = None  # (Spiel, Namen, Runden)
         self.typing = ""
         self.version = 0
         self.stop = lambda: None
@@ -43,12 +47,14 @@ class App:
             "claimed": self.controller is not None, "mode": self.mode,
             "teams": self.teams, "format": self.format, "typing": self.typing, "preview": self.preview(),
             "match": self.match.public() if self.match else None,
+            "party": self.party.public() if self.party else None,
+            "partyGame": self.party_setup[0] if self.party_setup else None,
         }
 
     def preview(self):
         """Neuer Rest und Checkout-Weg zur gerade eingetippten Zahl."""
-        m = self.match
-        if self.phase != "game" or not self.typing.isdigit():
+        m = self.match or (self.party if self.party and self.party.name == "121" else None)
+        if self.phase != "game" or m is None or not self.typing.isdigit():
             return None
         try:
             kind = m.check(int(self.typing))
@@ -56,8 +62,10 @@ class App:
             return None
         if kind == "bust":
             return {"left": "No Score", "checkout": None}
-        left = m.teams[m.current]["rest"] - int(self.typing)
-        way = route(left, 3, m.double_out) if 0 < left <= 180 else None
+        rest = m.teams[m.current]["rest"] if self.match else m.rest[m.current]
+        double_out = m.double_out if self.match else True
+        left = rest - int(self.typing)
+        way = route(left, 3, double_out) if 0 < left <= 180 else None
         return {"left": left, "checkout": list(way) if way else None}
 
     def broadcast(self):
@@ -103,6 +111,12 @@ class App:
         if kind == "players":
             self._require("players")
             self._set_players(msg)
+        elif kind == "party":
+            self._require("players")
+            self._set_party(msg)
+        elif kind in ("dart", "endTurn", "visit"):
+            self._require("game")
+            self._party_throw(kind, msg)
         elif kind == "format":
             self._require("format")
             start, sets, legs = int(msg["start"]), int(msg["sets"]), int(msg["legs"])
@@ -116,26 +130,32 @@ class App:
         elif kind == "starter":
             self._require("starter")
             starter = int(msg["team"])
-            if not 0 <= starter < len(self.teams):
+            if self.party_setup:
+                if not 0 <= starter < len(self.party_setup[1]):
+                    raise ValueError("Unbekannter Spieler")
+                self._start_party(starter)
+            elif not 0 <= starter < len(self.teams):
                 raise ValueError("Unbekannter Spieler")
-            self._start_match(starter)
+            else:
+                self._start_match(starter)
         elif kind == "throw":
             self._require("game")
             return self._human_throw(msg)
         elif kind == "undo":
             self._require("game", "stats")
-            if not self.match.undo():
+            if not (self.party or self.match).undo():
                 raise ValueError("Nichts zum Zurücknehmen")
             self.phase = "game"
         elif kind == "back":
             previous = {"format": "players", "starter": "format"}
             self._require(*previous)
-            self.phase = previous[self.phase]
+            self.phase = "players" if self.party_setup else previous[self.phase]
         elif kind == "next":
             self._require("stats")
-            self.match, self.phase = None, "format"
+            self.phase = "players" if self.party else "format"
+            self.match, self.party = None, None
         elif kind == "newPlayers":
-            self.match, self.phase = None, "players"
+            self.match, self.party, self.phase = None, None, "players"
         else:
             raise ValueError("Unbekannte Aktion")
 
@@ -147,7 +167,7 @@ class App:
     def quit(self):
         """Beendet die ganze App: erst alle Seiten informieren, dann den Server stoppen."""
         with self.lock:
-            self.phase, self.match = "ended", None
+            self.phase, self.match, self.party = "ended", None, None
             self.broadcast()
         timer = threading.Timer(1.0, self.stop)
         timer.daemon = True
@@ -172,6 +192,47 @@ class App:
                 raise ValueError("Unbekannte Bot-Stufe")
             teams.append({"players": [f"Bot {level}"], "bot": level})
         self.mode, self.teams, self.phase = mode, teams, "format"
+        self.party_setup = None
+
+    def _set_party(self, msg):
+        game = msg.get("game")
+        if game not in GAMES:
+            raise ValueError("Unbekanntes Spiel")
+        names = [str(n).strip()[:16] for n in msg.get("names", [])]
+        rounds = int(msg.get("rounds", 10))
+        if not 1 <= len(names) <= 8 or not 1 <= rounds <= 30:
+            raise ValueError("1 bis 8 Spieler, 1 bis 30 Runden")
+        names = [n or f"Spieler {i + 1}" for i, n in enumerate(names)]
+        self.party_setup = (game, names, rounds)
+        self.teams = [{"players": [n], "bot": None} for n in names]
+        if len(names) == 1:
+            self._start_party(0)
+        else:
+            self.phase = "starter"
+
+    def _start_party(self, starter):
+        game, names, rounds = self.party_setup
+        extra = {"rounds": rounds} if game == "121" else {}
+        self.party, self.phase = GAMES[game](names, starter, **extra), "game"
+
+    def _party_throw(self, kind, msg):
+        p = self.party
+        if p is None:
+            raise ValueError("Kein Party-Spiel aktiv")
+        if kind == "visit" and p.name == "121":
+            if "turn" in msg and msg["turn"] != len(p.history):
+                raise ValueError("Spielstand hat sich geändert, bitte erneut eingeben")
+            p.visit(0, True) if msg.get("noScore") else p.visit(int(msg["score"]))
+        elif kind == "dart" and p.name == "cricket":
+            p.dart(int(msg["number"]), int(msg["mult"]))
+        elif kind == "dart" and p.name == "around":
+            p.dart(bool(msg["hit"]))
+        elif kind == "endTurn" and p.name != "121":
+            p.end_turn()
+        else:
+            raise ValueError("Das passt nicht zum Spiel")
+        if p.winners is not None:
+            self.phase = "stats"
 
     def _human_throw(self, msg):
         m = self.match
@@ -193,7 +254,7 @@ class App:
 
     def _schedule_bot(self):
         m = self.match
-        if self.phase != "game" or not m.teams[m.current]["bot"]:
+        if self.phase != "game" or m is None or not m.teams[m.current]["bot"]:
             return
         ticket = (m, self.version)
 

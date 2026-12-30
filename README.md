@@ -9,6 +9,11 @@ Braucht nur Python 3.9 oder neuer, keine Zusatzpakete, kein Internet.
 Am Laptop öffnet sich die Anzeige mit QR-Code (Fenster mit F11 auf Vollbild).
 Handy ins selbe WLAN, QR-Code scannen, "Gerät für Eingabe nutzen" antippen.
 
+## Party-Modi (1 bis 8 Spieler)
+- **Cricket:** 15 bis 20 und Bull, je 3 Marks zum Schließen. Weitere Treffer geben Punkte, solange ein Gegner das Feld offen hat. Sieg: alles zu und mindestens gleich viele Punkte.
+- **121 Checkout:** 9 Darts (3 Aufnahmen) für das Ziel, Double Out. Geschafft: Ziel +1, sonst -1 (nie unter 121). Standard 10 Runden.
+- **Around the World:** 1 bis 20, 25, Bull. Jeder Treffer ein Feld weiter, auch Doppel/Triple nur eins. Kein Treffer in der Aufnahme: ein Feld zurück.
+
 ## Beenden
 "⏻ Beenden" an der Anzeige (unten rechts) oder "App beenden" am Handy stoppt die ganze App.
 
@@ -29,7 +34,7 @@ Handy ins selbe WLAN, QR-Code scannen, "Gerät für Eingabe nutzen" antippen.
 - Rückgängig geht beliebig oft; gegen den Bot wird dessen Wurf mit zurückgenommen.
 
 ## Aufbau
-- `app.py` Server, `game.py` Spiellogik, `bot.py` Bot, `qr.py` QR-Code, `checkouts.py` Checkout-Tabelle
+- `app.py` Server, `game.py` Spiellogik, `bot.py` Bot, `qr.py` QR-Code, `checkouts.py` Checkout-Tabelle, `party.py` Party-Modi
 - `static/` Anzeige (`board.*`), Handy (`pad.*`), `style.css`
 - Tests: `python -m unittest`
 

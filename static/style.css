@@ -1,0 +1,104 @@
+:root { --bg:#07111f; --panel:#10213a; --line:#25406a; --text:#f2f6fc; --muted:#8fa6c6; --accent:#ffd21f; --red:#d7263d; --green:#1fa463; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:"Roboto Condensed","Arial Narrow",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+h1 { text-transform:uppercase; letter-spacing:.04em; }
+label { display:block; color:var(--muted); text-transform:uppercase; font-size:.85em; }
+small { color:var(--muted); }
+#offline { display:none; position:fixed; top:0; left:0; right:0; background:var(--red); text-align:center; padding:6px; z-index:9; }
+.lost #offline { display:block; }
+
+/* ---------- Anzeige (Beamer/TV) ---------- */
+.board { font-size:min(1.7vw,3vh); height:100vh; overflow:hidden; }
+.lobby { height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4em; text-align:center; font-size:1.4em; }
+.lobby h1 { font-size:3em; color:var(--accent); }
+.lobby img { width:min(45vh,45vw); border-radius:12px; }
+.versus { display:flex; gap:1em; font-size:1.6em; align-items:center; }
+.versus i { color:var(--muted); }
+.game { padding:2vh 2vw; height:100vh; display:flex; flex-direction:column; }
+.game header, .row { display:grid; grid-template-columns:1fr 9vw 9vw 22vw; align-items:center; }
+.game header { color:var(--muted); text-align:center; padding-bottom:.6em; }
+.game header div:first-child { text-align:left; color:var(--text); }
+.row { background:var(--panel); border-bottom:3px solid var(--bg); height:16vh; }
+.row > div { text-align:center; }
+.row .name { text-align:left; padding-left:1em; font-size:2.8em; font-weight:700; border-left:.25em solid transparent; overflow:hidden; white-space:nowrap; height:100%; display:flex; flex-direction:column; justify-content:center; }
+.row .name small { font-size:.4em; }
+.row.on .name { border-color:var(--accent); }
+.row .num { font-size:3.6em; border-left:2px solid var(--line); }
+.row .rest { font-size:6em; font-weight:800; height:100%; display:flex; align-items:center; justify-content:center; background:#e9eef6; color:#07111f; }
+.row.on .rest { background:var(--accent); }
+.strip { display:flex; justify-content:space-between; align-items:center; height:9vh; font-size:2.2em; font-weight:700; }
+.hint span { color:var(--muted); font-weight:400; text-transform:uppercase; font-size:.6em; }
+.typing { color:var(--accent); padding-right:1em; font-size:1.4em; }
+.panels { flex:1; display:flex; gap:1vw; min-height:0; }
+.panel { flex:1; background:var(--panel); padding:1em 1.4em; border-top:4px solid var(--line); overflow:hidden; }
+.panel.on { border-color:var(--accent); }
+.panel h2 { font-size:1.2em; margin-bottom:.5em; }
+.avgs { display:flex; gap:2em; margin-bottom:.8em; }
+.avgs b { font-size:2.6em; }
+.panel ol { list-style:none; }
+.panel li { display:flex; justify-content:space-between; font-size:1.5em; border-bottom:1px solid var(--line); }
+.panel li span { color:var(--muted); }
+.panel li:first-child b { color:var(--accent); }
+.stats { padding:4vh 6vw; text-align:center; }
+.stats h1 { color:var(--accent); font-size:2.8em; margin-bottom:.5em; }
+.stats table { width:100%; border-collapse:collapse; font-size:1.55em; }
+.stats th, .stats td { padding:.18em .5em; border-bottom:1px solid var(--line); }
+.stats td:first-child { text-align:left; color:var(--muted); }
+#flash { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(7,17,31,.85); font-size:12vw; font-weight:900; color:var(--accent); text-align:center; }
+#flash.show { display:flex; }
+
+/* ---------- Handy ---------- */
+.pad { font-size:18px; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+.pad main { max-width:480px; margin:0 auto; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:10px; min-height:100dvh; }
+button { font:inherit; font-weight:700; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:48px; padding:8px; }
+button:active { filter:brightness(1.6); }
+button:disabled { opacity:.35; }
+button.primary { background:var(--green); border-color:var(--green); }
+button.sel { background:var(--accent); color:#07111f; }
+button.big { min-height:80px; font-size:1.4em; }
+button.link { background:none; border:none; color:var(--muted); min-height:36px; font-weight:400; }
+input { display:block; width:100%; font:inherit; padding:12px; margin-top:4px; border-radius:10px; border:1px solid var(--line); background:#fff; color:#07111f; text-transform:none; user-select:text; -webkit-user-select:text; }
+.choice { display:flex; gap:6px; } .choice button { flex:1; }
+.stepper { display:grid; grid-template-columns:1fr 56px 48px 56px; align-items:center; gap:6px; } .stepper b { text-align:center; font-size:1.5em; }
+.claim { flex:1; display:flex; flex-direction:column; justify-content:center; gap:24px; text-align:center; }
+.claim button { min-height:100px; font-size:1.3em; }
+.who { display:flex; justify-content:space-between; align-items:center; background:var(--panel); border-radius:10px; padding:8px 14px; }
+.who b { display:block; font-size:1.3em; } .who strong { font-size:3em; color:var(--accent); }
+.pad .hint { text-align:center; color:var(--muted); }
+.display { text-align:center; font-size:2.6em; font-weight:800; border-bottom:3px solid var(--accent); line-height:1.3; }
+.quick { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .quick button { min-height:40px; }
+.numpad { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.numpad button { min-height:clamp(52px,9dvh,76px); font-size:1.7em; }
+.darts { display:flex; gap:8px; } .darts button { flex:1; min-height:90px; font-size:2em; }
+#toast { position:fixed; left:12px; right:12px; bottom:20px; background:var(--red); border-radius:10px; padding:12px; text-align:center; display:none; }
+#toast.show { display:block; }
+
+/* Groessen an die Bildschirmhoehe gekoppelt, damit auf jedem Beamer alles passt */
+.board { font-size:min(1.25vw,2.2vh); }
+.board .row { height:16vh; overflow:hidden; }
+.board .row .name { font-size:6.5vh; }
+.board .row .num { font-size:8.5vh; }
+.board .row .rest { font-size:13vh; line-height:1; }
+.board .strip { font-size:5vh; }
+.board .typing { font-size:7vh; }
+.board .stats { padding:3vh 6vw; }
+.board .stats h1 { font-size:6vh; margin-bottom:2vh; }
+.board .stats table { font-size:3.2vh; }
+.board .stats th, .board .stats td { padding:.4vh .5em; }
+
+#quit { position:fixed; right:10px; bottom:8px; min-height:0; font-size:14px; opacity:.45; cursor:pointer; }
+#quit:hover { opacity:1; }
+
+.board .typing small { font-size:.6em; font-weight:400; color:var(--muted); margin-left:.6em; }
+.actions { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.actions button { min-height:56px; font-size:.95em; }
+.pad button.checkout:not(:disabled) { background:var(--green); border-color:var(--green); }
+
+/* Spielansicht kompakt halten, damit auf dem Handy nicht gescrollt werden muss */
+.footer { display:flex; justify-content:center; gap:28px; }
+.pad main { gap:8px; }
+.pad .numpad button { min-height:clamp(44px,7dvh,76px); }
+.pad .quick button { min-height:36px; }
+.pad .actions button { min-height:50px; font-size:.85em; white-space:nowrap; padding:4px; }
+.pad .display { font-size:2.2em; }
+.pad .who strong { font-size:2.5em; line-height:1.1; }
